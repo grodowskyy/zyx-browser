@@ -17,6 +17,7 @@ build/
 out/
 target/
 .cache/
+gecko-src/
 .turbo/
 .next/
 coverage/

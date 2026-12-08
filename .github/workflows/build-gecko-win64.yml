@@ -1,0 +1,79 @@
+name: Build ZYX Browser (Gecko Win64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      esr_version:
+        description: Firefox ESR source version
+        required: true
+        default: "128.9.0esr"
+
+jobs:
+  build-win64:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        shell: pwsh
+        run: |
+          $targets = @(
+            "C:\Android",
+            "C:\Program Files\dotnet\packs",
+            "C:\hostedtoolcache\windows\go",
+            "C:\hostedtoolcache\windows\CodeQL"
+          )
+          foreach ($t in $targets) {
+            if (Test-Path $t) {
+              Remove-Item -Path $t -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+          Get-PSDrive C | Select-Object Used, Free
+
+      - name: Install MozillaBuild
+        shell: pwsh
+        run: |
+          $mbUrl = "https://ftp.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe"
+          $mbExe = "$env:TEMP\MozillaBuildSetup-Latest.exe"
+          Invoke-WebRequest -Uri $mbUrl -OutFile $mbExe -UseBasicParsing
+          Start-Process -FilePath $mbExe -ArgumentList "/S" -Wait
+          if (-not (Test-Path "C:\mozilla-build\msys2\usr\bin\bash.exe")) {
+            throw "MozillaBuild installation failed"
+          }
+
+      - name: Prepare Gecko source
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\gecko\scripts\prepare-source.ps1 -EsrVersion "${{ inputs.esr_version }}" -WorkDir "C:\zyx-src"
+
+      - name: Bootstrap, build and package Gecko
+        shell: pwsh
+        run: |
+          $srcDir = Get-ChildItem -Path "C:\zyx-src" -Directory -Filter "firefox-*" | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $srcDir) { throw "Gecko source directory not found" }
+          $unixSrc = "/" + $srcDir.Replace(":", "").Replace("\", "/")
+          $env:MOZILLABUILD = "C:\mozilla-build"
+          $env:CHERE_INVOKING = "1"
+          $cmd = "export MOZILLABUILD=/c/mozilla-build; export PATH=/c/mozilla-build/bin:/c/mozilla-build/msys2/usr/bin:`$PATH; cd '$unixSrc'; ./mach --no-interactive bootstrap --application-choice=browser && ./mach build && ./mach package"
+          & "C:\mozilla-build\msys2\usr\bin\bash.exe" -l -c $cmd
+          if ($LASTEXITCODE -ne 0) {
+            throw "mach build failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Assemble ZYX Browser package
+        shell: pwsh
+        run: |
+          $srcDir = Get-ChildItem -Path "C:\zyx-src" -Directory -Filter "firefox-*" | Select-Object -First 1 -ExpandProperty FullName
+          $objDir = Get-ChildItem -Path $srcDir -Directory -Filter "obj-*" | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $objDir) { throw "obj-* directory not found in $srcDir" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\gecko\scripts\package-zyx.ps1 -ObjDir "$objDir"
+
+      - name: Upload ZYX Browser artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZYX-Browser-win64
+          path: dist/ZYX-Browser-win64.zip
+          retention-days: 14
