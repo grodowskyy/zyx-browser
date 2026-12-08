@@ -1,0 +1,132 @@
+:root {
+  --zyx-bg: #f4f4f5;
+  --zyx-surface: #e4e4e7;
+  --zyx-border: #d4d4d8;
+  --zyx-fg: #18181b;
+  --zyx-muted: #71717a;
+  --zyx-tab-active: #ffffff;
+  --zyx-bar-h: 34px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --zyx-bg: #111113;
+    --zyx-surface: #1c1c20;
+    --zyx-border: #27272a;
+    --zyx-fg: #f4f4f5;
+    --zyx-muted: #a1a1aa;
+    --zyx-tab-active: #232329;
+  }
+}
+
+* {
+  transition: none !important;
+  animation: none !important;
+}
+
+#navigator-toolbox {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  height: var(--zyx-bar-h) !important;
+  min-height: var(--zyx-bar-h) !important;
+  background: var(--zyx-bg) !important;
+  border-bottom: 1px solid var(--zyx-border) !important;
+  backdrop-filter: none !important;
+}
+
+/* Unwrap #titlebar so #TabsToolbar aligns alongside #nav-bar */
+#titlebar {
+  display: contents !important;
+}
+
+#nav-bar {
+  order: 1 !important;
+  flex: 0 1 360px !important;
+  min-width: 220px !important;
+  height: var(--zyx-bar-h) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding-inline: 4px !important;
+}
+
+#TabsToolbar {
+  order: 2 !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: var(--zyx-bar-h) !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+#PersonalToolbar,
+#firefox-view-button,
+#alltabs-button,
+#fxa-toolbar-menu-button,
+#save-to-pocket-button,
+#star-button-box,
+.titlebar-spacer,
+#tabbrowser-tabs::after {
+  display: none !important;
+}
+
+#urlbar-container {
+  --urlbar-container-height: 26px !important;
+  min-height: 26px !important;
+  padding-block: 0 !important;
+  margin-block: 0 !important;
+}
+
+#urlbar {
+  min-height: 26px !important;
+  top: 0 !important;
+  background: var(--zyx-surface) !important;
+  color: var(--zyx-fg) !important;
+  border: 1px solid var(--zyx-border) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+
+#urlbar-background {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.tabbrowser-tab {
+  min-height: 26px !important;
+  max-height: 26px !important;
+  margin-block: 4px !important;
+  padding-inline: 2px !important;
+}
+
+.tab-background {
+  border-radius: 4px !important;
+  margin-block: 0 !important;
+  box-shadow: none !important;
+}
+
+.tabbrowser-tab[selected="true"] .tab-background {
+  background: var(--zyx-tab-active) !important;
+  border: 1px solid var(--zyx-border) !important;
+}
+
+.tabbrowser-tab[discarded="true"] {
+  opacity: 0.55 !important;
+}
+
+.tab-label {
+  color: var(--zyx-fg) !important;
+  font-size: 12px !important;
+}
+
+#tabs-newtab-button,
+#new-tab-button {
+  color: var(--zyx-muted) !important;
+}
+
+.titlebar-buttonbox-container {
+  height: var(--zyx-bar-h) !important;
+}

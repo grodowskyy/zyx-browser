@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self';">
+  <title>ZYX</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap">
+    <h1 class="brand">ZYX</h1>
+    <form id="search-form" class="search" autocomplete="off">
+      <input
+        id="search-input"
+        type="search"
+        name="q"
+        placeholder="Szukaj przez DuckDuckGo..."
+        aria-label="Szukaj"
+        autofocus
+        spellcheck="false"
+      >
+    </form>
+    <div id="engines" class="engines" role="group" aria-label="Silnik wyszukiwania">
+      <button type="button" data-engine="ddg" class="active">DuckDuckGo</button>
+      <button type="button" data-engine="brave">Brave</button>
+      <button type="button" data-engine="startpage">Startpage</button>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

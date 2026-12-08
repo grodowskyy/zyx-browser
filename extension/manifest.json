@@ -1,0 +1,29 @@
+{
+  "manifest_version": 2,
+  "name": "ZYX Eco",
+  "version": "0.1.0",
+  "description": "Minimalist startpage and idle tab sleeper for ZYX Browser.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "zyx-eco@zyx.browser",
+      "strict_min_version": "115.0"
+    }
+  },
+  "permissions": [
+    "tabs",
+    "storage",
+    "alarms"
+  ],
+  "chrome_url_overrides": {
+    "newtab": "startpage/index.html"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_title": "ZYX Eco",
+    "default_popup": "popup.html"
+  }
+}

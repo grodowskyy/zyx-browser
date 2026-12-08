@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self';">
+  <title>ZYX Eco</title>
+  <style>
+    :root {
+      --bg: #f4f4f5;
+      --surface: #ffffff;
+      --border: #d4d4d8;
+      --fg: #18181b;
+      --muted: #71717a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111113;
+        --surface: #1c1c20;
+        --border: #27272a;
+        --fg: #f4f4f5;
+        --muted: #a1a1aa;
+      }
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      width: 240px;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size: 13px;
+    }
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .title {
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+    .stats {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .btn {
+      width: 100%;
+      padding: 7px 10px;
+      background: var(--surface);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn:hover {
+      border-color: var(--fg);
+    }
+    .label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .timeouts {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .timeouts button {
+      padding: 5px 0;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .timeouts button.active {
+      color: var(--fg);
+      border-color: var(--fg);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <span class="title">ZYX ECO</span>
+    <span id="stats" class="stats">-</span>
+  </div>
+  <button id="sleep-now" class="btn" type="button">Uśpij nieaktywne karty</button>
+  <div class="label">Auto-usypianie po bezczynności</div>
+  <div id="timeouts" class="timeouts">
+    <button type="button" data-min="5">5m</button>
+    <button type="button" data-min="10">10m</button>
+    <button type="button" data-min="30">30m</button>
+    <button type="button" data-min="0">Wył.</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
