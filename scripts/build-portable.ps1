@@ -1,13 +1,14 @@
 param(
     [string]$Lang = "pl",
-    [string]$OutDir = "dist\ZYX-Browser-Portable"
+    [string]$OutDir = "dist\ZYX-Browser-Portable",
+    [switch]$CopyToDesktop
 )
 
 $ErrorActionPreference = "Stop"
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $cacheDir = Join-Path $root ".cache"
-$msiPath = Join-Path $cacheDir "firefox-esr-$Lang.msi"
+$installerPath = Join-Path $cacheDir "firefox-esr-$Lang.exe"
 $outPath = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $root $OutDir }
 $appDir = Join-Path $outPath "app"
 $profileDir = Join-Path $outPath "profile"
@@ -20,24 +21,57 @@ if (-not (Test-Path $cacheDir)) {
     New-Item -ItemType Directory -Path $cacheDir | Out-Null
 }
 
-if (-not (Test-Path $msiPath)) {
-    $url = "https://download.mozilla.org/?product=firefox-esr-msi-latest-ssl&os=win64&lang=$Lang"
+if (-not (Test-Path $installerPath)) {
+    $url = "https://download.mozilla.org/?product=firefox-esr-latest-ssl&os=win64&lang=$Lang"
     Write-Host "Downloading Firefox ESR ($Lang)..."
-    Invoke-WebRequest -Uri $url -OutFile $msiPath -UseBasicParsing
+    Invoke-WebRequest -Uri $url -OutFile $installerPath -UseBasicParsing
 }
 
 try {
     Write-Host "Extracting Firefox ESR..."
     New-Item -ItemType Directory -Path $extractDir | Out-Null
-    $proc = Start-Process -FilePath "msiexec.exe" -ArgumentList @("/a", "`"$msiPath`"", "/qn", "TARGETDIR=`"$extractDir`"") -Wait -PassThru
-    if ($proc.ExitCode -ne 0) {
-        throw "msiexec failed with exit code $($proc.ExitCode)"
+
+    $sig = [byte[]](0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C)
+    $sevenZipPath = Join-Path $extractDir "payload.7z"
+    $inStream = [System.IO.File]::OpenRead($installerPath)
+    try {
+        $probeLen = [Math]::Min($inStream.Length, 2MB)
+        $buf = New-Object byte[] $probeLen
+        $null = $inStream.Read($buf, 0, $probeLen)
+        $offset = -1
+        for ($i = 0; $i -le ($probeLen - $sig.Length); $i++) {
+            $match = $true
+            for ($j = 0; $j -lt $sig.Length; $j++) {
+                if ($buf[$i + $j] -ne $sig[$j]) { $match = $false; break }
+            }
+            if ($match) { $offset = $i; break }
+        }
+        if ($offset -lt 0) {
+            throw "7z payload not found in installer"
+        }
+        $inStream.Position = $offset
+        $outStream = [System.IO.File]::Create($sevenZipPath)
+        try {
+            $inStream.CopyTo($outStream)
+        }
+        finally {
+            $outStream.Dispose()
+        }
+    }
+    finally {
+        $inStream.Dispose()
     }
 
-    $ffSource = Join-Path $extractDir "Mozilla Firefox"
-    if (-not (Test-Path (Join-Path $ffSource "firefox.exe"))) {
-        throw "firefox.exe not found in extracted MSI"
+    & tar.exe -xf "$sevenZipPath" -C "$extractDir"
+    if ($LASTEXITCODE -ne 0) {
+        throw "tar.exe failed with exit code $LASTEXITCODE"
     }
+
+    $ffExe = Get-ChildItem -Path $extractDir -Filter "firefox.exe" -Recurse | Select-Object -First 1
+    if (-not $ffExe) {
+        throw "firefox.exe not found in extracted archive"
+    }
+    $ffSource = $ffExe.Directory.FullName
 
     if (Test-Path $outPath) {
         Remove-Item -Path $outPath -Recurse -Force
@@ -80,6 +114,25 @@ try {
 
     $launcher = "@echo off`r`nstart `"`" `"%~dp0app\firefox.exe`" -profile `"%~dp0profile`" -no-remote`r`n"
     Set-Content -Path (Join-Path $outPath "ZYX-Browser.bat") -Value $launcher -Encoding Ascii
+
+    $csc = Get-ChildItem "C:\Windows\Microsoft.NET\Framework64\v4.*\csc.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+    if (-not $csc) {
+        throw "csc.exe not found"
+    }
+
+    Write-Host "Compiling ZYX Browser.exe..."
+    $launcherSrc = Join-Path $root "launcher\Program.cs"
+    $exeOut = Join-Path $outPath "ZYX Browser.exe"
+    & $csc /nologo /target:winexe /optimize+ /reference:System.Windows.Forms.dll "/out:$exeOut" "$launcherSrc"
+    if ($LASTEXITCODE -ne 0) {
+        throw "csc.exe failed with exit code $LASTEXITCODE"
+    }
+
+    if ($CopyToDesktop) {
+        $desktop = [Environment]::GetFolderPath("Desktop")
+        Copy-Item -Path $exeOut -Destination (Join-Path $desktop "ZYX Browser.exe") -Force
+        Write-Host "Copied to Desktop: $(Join-Path $desktop 'ZYX Browser.exe')"
+    }
 
     Write-Host "Build complete: $outPath"
 }
