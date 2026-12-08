@@ -82,13 +82,20 @@ try {
     Copy-Item -Path (Join-Path $ffSource "*") -Destination $appDir -Recurse -Force
 
     $distDir = Join-Path $appDir "distribution"
-    New-Item -ItemType Directory -Path $distDir -Force | Out-Null
+    $prefDir = Join-Path $appDir "defaults\pref"
+    $iconDir = Join-Path $appDir "browser\chrome\icons\default"
+    New-Item -ItemType Directory -Path $distDir, $prefDir, $iconDir -Force | Out-Null
+
     Copy-Item -Path (Join-Path $root "config\policies.json") -Destination (Join-Path $distDir "policies.json") -Force
+    Copy-Item -Path (Join-Path $root "config\autoconfig.js") -Destination (Join-Path $prefDir "autoconfig.js") -Force
+    Copy-Item -Path (Join-Path $root "config\zyx.cfg") -Destination (Join-Path $appDir "zyx.cfg") -Force
     Copy-Item -Path (Join-Path $root "config\zyx-prefs.js") -Destination (Join-Path $profileDir "user.js") -Force
 
     Copy-Item -Path (Join-Path $root "theme\userChrome.css") -Destination (Join-Path $chromeDir "userChrome.css") -Force
     Copy-Item -Path (Join-Path $root "theme\userContent.css") -Destination (Join-Path $chromeDir "userContent.css") -Force
     Copy-Item -Path (Join-Path $root "startpage\*") -Destination $startpageOut -Recurse -Force
+    Copy-Item -Path (Join-Path $root "assets\logo.png") -Destination (Join-Path $startpageOut "logo.png") -Force
+    Copy-Item -Path (Join-Path $root "assets\zyx.ico") -Destination (Join-Path $iconDir "main-window.ico") -Force
 
     Write-Host "Packaging ZYX Eco extension..."
     Add-Type -AssemblyName System.IO.Compression
@@ -107,6 +114,7 @@ try {
             $rel = "startpage/" + $f.FullName.Substring($spSrc.Length + 1).Replace("\", "/")
             [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, $rel) | Out-Null
         }
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $root "assets\logo.png"), "startpage/logo.png") | Out-Null
     }
     finally {
         $zip.Dispose()
@@ -122,8 +130,9 @@ try {
 
     Write-Host "Compiling ZYX Browser.exe..."
     $launcherSrc = Join-Path $root "launcher\Program.cs"
+    $icoPath = Join-Path $root "assets\zyx.ico"
     $exeOut = Join-Path $outPath "ZYX Browser.exe"
-    & $csc /nologo /target:winexe /optimize+ /reference:System.Windows.Forms.dll "/out:$exeOut" "$launcherSrc"
+    & $csc /nologo /target:winexe /optimize+ "/win32icon:$icoPath" /reference:System.Windows.Forms.dll "/out:$exeOut" "$launcherSrc"
     if ($LASTEXITCODE -ne 0) {
         throw "csc.exe failed with exit code $LASTEXITCODE"
     }

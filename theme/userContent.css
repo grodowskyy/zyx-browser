@@ -1,19 +1,7 @@
-:root {
-  --zyx-page-bg: #f4f4f5;
-  --zyx-page-fg: #18181b;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --zyx-page-bg: #111113;
-    --zyx-page-fg: #f4f4f5;
-  }
-}
-
 @-moz-document url("about:blank"), url("about:newtab"), url("about:home") {
   html,
   body {
-    background-color: var(--zyx-page-bg) !important;
-    color: var(--zyx-page-fg) !important;
+    background-color: #000000 !important;
+    color: #ffffff !important;
   }
 }
