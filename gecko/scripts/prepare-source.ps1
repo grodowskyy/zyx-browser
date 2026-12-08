@@ -1,5 +1,5 @@
 param(
-    [string]$EsrVersion = "128.9.0esr",
+    [string]$EsrVersion = "153.9.0esr",
     [string]$WorkDir = "gecko-src"
 )
 

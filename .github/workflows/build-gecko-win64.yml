@@ -6,7 +6,7 @@ on:
       esr_version:
         description: Firefox ESR source version
         required: true
-        default: "128.9.0esr"
+        default: "153.9.0esr"
 
 jobs:
   build-win64:
@@ -49,7 +49,15 @@ jobs:
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File .\gecko\scripts\prepare-source.ps1 -EsrVersion "${{ inputs.esr_version }}" -WorkDir "C:\zyx-src"
 
-      - name: Bootstrap, build and package Gecko
+      - name: Install NASM and cbindgen
+        shell: pwsh
+        run: |
+          choco install nasm -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "nasm install failed" }
+          cargo install cbindgen --locked
+          if ($LASTEXITCODE -ne 0) { throw "cbindgen install failed" }
+
+      - name: Build and package Gecko
         shell: pwsh
         run: |
           $srcDir = Get-ChildItem -Path "C:\zyx-src" -Directory -Filter "firefox-*" | Select-Object -First 1 -ExpandProperty FullName
@@ -57,7 +65,7 @@ jobs:
           $unixSrc = "/" + $srcDir.Replace(":", "").Replace("\", "/")
           $env:MOZILLABUILD = "C:\mozilla-build"
           $env:CHERE_INVOKING = "1"
-          $cmd = "export MOZILLABUILD=/c/mozilla-build; export PATH=/c/mozilla-build/bin:/c/mozilla-build/msys2/usr/bin:`$PATH; cd '$unixSrc'; ./mach --no-interactive bootstrap --application-choice=browser && ./mach build && ./mach package"
+          $cmd = "export MOZILLABUILD=/c/mozilla-build; export MACH_HIDE_DEV_DRIVE_SUGGESTION=1; export PATH=/c/mozilla-build/bin:/c/mozilla-build/msys2/usr/bin:'/c/Program Files/LLVM/bin':'/c/Program Files/NASM':`$HOME/.cargo/bin:`$PATH; cd '$unixSrc'; ./mach build && ./mach package"
           & "C:\mozilla-build\msys2\usr\bin\bash.exe" -l -c $cmd
           if ($LASTEXITCODE -ne 0) {
             throw "mach build failed with exit code $LASTEXITCODE"
